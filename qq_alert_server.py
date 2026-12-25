@@ -18,6 +18,7 @@ HTTP 接口:
 import asyncio
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime
@@ -25,7 +26,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import botpy
+from botpy.connection import ConnectionState
 from botpy.message import GroupMessage
+
+
+# botpy 1.2.1 未注册 GROUP_MESSAGE_CREATE(群全量消息)事件的解析器,
+# 网关收到后只会报 "_parser unknown event group_message_create." 然后丢弃,
+# 这里手动补上,使 on_group_message_create 回调能正常触发。
+def _parse_group_message_create(self, payload):
+    _message = GroupMessage(self.api, payload.get("id", None), payload.get("d", {}))
+    self._dispatch("group_message_create", _message)
+
+
+if not hasattr(ConnectionState, "parse_group_message_create"):
+    ConnectionState.parse_group_message_create = _parse_group_message_create
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -65,7 +79,8 @@ class AlertBot(botpy.Client):
         log(f"QQ 机器人已上线: {self.robot.name}")
 
     async def _handle_whoami(self, message: GroupMessage):
-        content = (message.content or "").strip().lower()
+        # 去掉 @机器人 产生的 <@!xxx> 等标签,容忍多余空格/大小写
+        content = re.sub(r"<[^>]+>", "", message.content or "").strip().lower()
         if content == "whoami":
             gid = message.group_openid
             log(f"收到 whoami 指令,群 group_openid={gid}")
