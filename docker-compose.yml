@@ -1,0 +1,15 @@
+services:
+  eve-qq-alert:
+    build: .
+    image: eve-qq-alert-server:latest
+    container_name: eve-qq-alert
+    restart: unless-stopped
+    ports:
+      - "8800:8800"
+    environment:
+      # ===== 必填: QQ 开放平台(q.qq.com)机器人的凭证 =====
+      QQ_APPID: "在此填入机器人AppID"
+      QQ_SECRET: "在此填入机器人AppSecret"
+      # ===== 可选 =====
+      LISTEN_HOST: "0.0.0.0"
+      LISTEN_PORT: "8800"
