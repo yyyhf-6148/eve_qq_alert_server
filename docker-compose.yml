@@ -1,7 +1,6 @@
 services:
   eve-qq-alert:
-    build: .
-    image: eve-qq-alert-server:latest
+    image: ghcr.io/yyyhf-6148/eve_qq_alert_server:latest
     container_name: eve-qq-alert
     restart: unless-stopped
     ports:
